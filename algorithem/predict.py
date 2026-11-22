@@ -1,13 +1,34 @@
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import Lasso
-from sklearn.ensemble import GradientBoostingClassifier
-from sklearn.pipeline import Pipeline
+from scipy.stats import skew
 from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import Lasso, Ridge
+from sklearn.model_selection import KFold, cross_val_predict
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, RobustScaler
 training_data = pd.read_csv("data/train.csv")
 test_data = pd.read_csv("data/test.csv")
 factors = training_data.drop(columns = ["Id", "SalePrice"])
 
+SEED = 42
+
+# Lasso model is linear model for shrinking the less important features to 0
+# Ridge model is linear model for shrinking all the weights to 0 while keeping variables to spread the weights
+# Gradient boosting creates small decision trees that are used to fix errors and are summed up to create the final result     
+MODELS = {
+    "lasso": Lasso(alpha=0.0005, max_iter=50000),
+    "ridge": Ridge(alpha=10),
+    "gbr": GradientBoostingRegressor(
+        n_estimators=2000, learning_rate=0.03, max_depth=4, max_features="sqrt",
+        min_samples_leaf=15, min_samples_split=10, subsample=0.8,
+        loss="huber", random_state=SEED),
+}
+WEIGHTS = {"lasso": 0.25, "ridge": 0.25, "gbr": 0.50}
+
+def prediction():
+    print("predicting")
 
 def gui():
     import tkinter as tk
