@@ -27,9 +27,59 @@ MODELS = {
 }
 WEIGHTS = {"lasso": 0.25, "ridge": 0.25, "gbr": 0.50}
 
-def prediction():
-    print("predicting")
+def clean_data():
+    # These houses skewer the data and should be removed  
+    train = training_data.drop(training_data[(training_data.GrLivArea > 4000) & (training_data.SalePrice < 300000)].index)
+    test_ids = test_data["Id"]
+    # combine the training and the test
+    df = pd.concat([training_data.drop(columns="Id"), test_data.drop(columns="Id")], ignore_index=True)
+    # replace NA values that means 
+    none_cols = ["PoolQC", "MiscFeature", "Alley", "Fence", "FireplaceQu",
+             "GarageType", "GarageFinish", "GarageQual", "GarageCond",
+             "BsmtQual", "BsmtCond", "BsmtExposure", "BsmtFinType1",
+             "BsmtFinType2", "MasVnrType"]
+    df[none_cols] = df[none_cols].fillna("None")
 
+    zero_cols = ["GarageYrBlt", "GarageArea", "GarageCars", "BsmtFinSF1", "BsmtFinSF2",
+             "BsmtUnfSF", "TotalBsmtSF", "BsmtFullBath", "BsmtHalfBath", "MasVnrArea"]  
+    df[zero_cols] = df[zero_cols].fillna(0)
+    # make categories that are numbers into string to not confuse model
+    for c in ["MSSubClass", "MoSold", "YrSold"]:
+        df[c] = df[c].astype(str)
+
+    # impute missing data with estimated data to make the table full
+    df["LotFrontage"] = df.groupby("Neighborhood")["LotFrontage"].transform(
+        lambda s: s.fillna(s.median()))
+    
+    mode_cols = ["MSZoning", "Electrical", "KitchenQual", "Exterior1st",
+             "Exterior2nd", "SaleType"]
+    
+    for c in mode_cols:
+        df[c] = df[c].fillna(df[c].mode()[0])
+
+    # Description says to assume typical 
+    df["Functional"] = df["Functional"].fillna("Typ")  
+    # Majority of values are the same so not very useful     
+    df = df.drop(columns="Utilities") 
+
+    #map the quality columns into ordered numbers
+    qual_map = {"None": 0, "Po": 1, "Fa": 2, "TA": 3, "Gd": 4, "Ex": 5}
+    qual_cols = ["ExterQual", "ExterCond", "BsmtQual", "BsmtCond", "HeatingQC",
+             "KitchenQual", "FireplaceQu", "GarageQual", "GarageCond", "PoolQC"]
+    for c in qual_cols:
+        df[c] = df[c].map(qual_map)
+
+    #correct skew
+    num_cols = df.select_dtypes(include="number").columns
+    skewed = df[num_cols].apply(skew).loc[lambda s: s.abs() > 0.75].index
+    df[skewed] = np.log1p(df[skewed].clip(lower=0))
+
+    #Turn categories into numbers
+    df = pd.get_dummies(df, drop_first=True)
+
+    train = df.iloc[:len(y)]
+    test = df.iloc[len(y):]
+    
 def gui():
     import tkinter as tk
     from tkinter import scrolledtext, ttk
@@ -97,7 +147,8 @@ def gui():
     root.mainloop()
 
 def main():
-    gui()
+    clean_data()
+    #gui()
 
 if __name__ == "__main__":
     main()
