@@ -82,7 +82,7 @@ clean_df, y, train_idx, test_idx, test_ids = clean_data()
 def gui():
     import tkinter as tk
     from tkinter import scrolledtext, ttk
-    options = factors.columns.tolist()
+    options = [""] + factors.columns.tolist()
     root = tk.Tk()
     root.title("House Price Predictor")
     root.geometry("1000x1000")
@@ -129,7 +129,7 @@ def gui():
         variable=is_checked,
     ).grid(row=5, column=i, padx=10, pady=5, sticky="w")
 
-    ttk.Label(root, text = "Output:",font=("Arial", 14)).grid(row=6, column=0, columnspan=5, pady=(0, 10))
+    ttk.Label(root, text = "Predicted Prices:",font=("Arial", 14)).grid(row=6, column=0, columnspan=5, pady=(0, 10))
     result_var = tk.StringVar(value = "")
     result_label = ttk.Label(
         root,
@@ -148,7 +148,7 @@ def gui():
             result_var.set(result.head())
             return
         else:
-            filtered = [var.get() for var in vars if var.get() != ""]
+            filtered = list(set([var.get() for var in vars if var.get() != ""]))
             if len(filtered) > 0:
                 result = train_and_score(filtered)
                 result_var.set(result.head())
@@ -198,7 +198,6 @@ def train_and_score(selected):
     X_test = clean_df.loc[test_idx, selected]
     test_prices = np.expm1(model.predict(X_test))
 
-    print(len(test_ids), len(test_prices), len(train_idx), len(test_idx))
     results = pd.DataFrame({"Id": test_ids.values, "PredictedPrice": test_prices.round(0)})
     results.to_csv("predicted_prices.csv", index=False)
     return results
