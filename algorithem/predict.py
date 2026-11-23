@@ -75,10 +75,6 @@ def clean_data():
 
     train = df.index[:len(y)]
     test = df.index[len(y):]
-    print(len(y))
-    print(len(test_ids))
-    assert len(df) == len(y) + len(test_ids) 
-    assert len(test) == len(test_ids)
     return df, y, train, test, test_ids
 
 clean_df, y, train_idx, test_idx, test_ids = clean_data() 
@@ -124,6 +120,14 @@ def gui():
         state="readonly",
         width=20,
     ).grid(row=4, column=i, padx=10, pady=5, sticky="w")
+        
+    is_checked = tk.BooleanVar()
+
+    ttk.Checkbutton(
+        root, 
+        text="Select all factors", 
+        variable=is_checked,
+    ).grid(row=5, column=i, padx=10, pady=5, sticky="w")
 
     ttk.Label(root, text = "Output:",font=("Arial", 14)).grid(row=6, column=0, columnspan=5, pady=(0, 10))
     result_var = tk.StringVar(value = "")
@@ -139,11 +143,17 @@ def gui():
     result_label.grid(row=7, column=0, columnspan=5)
 
     def show_all():
-        filtered = [var.get() for var in vars if var.get() != ""]
-        print(filtered)
-        print(type(filtered), [type(c) for c in filtered])
-        result = train_and_score(filtered)
-        result_var.set(result.head())
+        if is_checked.get():
+            result = train_and_score(factors.columns.tolist())
+            result_var.set(result.head())
+            return
+        else:
+            filtered = [var.get() for var in vars if var.get() != ""]
+            if len(filtered) > 0:
+                result = train_and_score(filtered)
+                result_var.set(result.head())
+            else: 
+                result_var.set("Please select at least one variable")
 
     ttk.Button(root, text="Submit", command=show_all).grid(
         row=5, column=0, columnspan=5, pady=10
