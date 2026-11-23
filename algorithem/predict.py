@@ -10,7 +10,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, RobustScaler
 training_data = pd.read_csv("data/train.csv")
 test_data = pd.read_csv("data/test.csv")
-factors = training_data.drop(columns = ["Id", "SalePrice"])
+factors = training_data.drop(columns = ["Id", "SalePrice", "Utilities"])
 
 SEED = 42
 
@@ -27,13 +27,13 @@ WEIGHTS = {"lasso": 0.25, "ridge": 0.25, "gbr": 0.50}
 def clean_data():
     # These houses skewer the data and should be removed  
     train = training_data.drop(training_data[(training_data.GrLivArea > 4000) & (training_data.SalePrice < 300000)].index)
-    y = np.log1p(train.pop("SalePrice"))
+
     # Log-transform the target
     y = np.log1p(train.pop("SalePrice")).reset_index(drop=True)
 
-    test_ids = test["Id"]
+    test_ids = test_data["Id"]
     # combine the training and the test
-    df = pd.concat([training_data.drop(columns="Id"), test_data.drop(columns="Id")], ignore_index=True)
+    df = pd.concat([train.drop(columns="Id"), test_data.drop(columns="Id")], ignore_index=True)
 
     # replace NA values that means None
     none_cols = ["PoolQC", "MiscFeature", "Alley", "Fence", "FireplaceQu",
@@ -73,8 +73,12 @@ def clean_data():
     for c in qual_cols:
         df[c] = df[c].map(qual_map)
 
-    train = df.iloc[:len(y)]
-    test = df.iloc[len(y):]
+    train = df.index[:len(y)]
+    test = df.index[len(y):]
+    print(len(y))
+    print(len(test_ids))
+    assert len(df) == len(y) + len(test_ids) 
+    assert len(test) == len(test_ids)
     return df, y, train, test, test_ids
 
 clean_df, y, train_idx, test_idx, test_ids = clean_data() 
@@ -136,8 +140,10 @@ def gui():
 
     def show_all():
         filtered = [var.get() for var in vars if var.get() != ""]
-        result_var.set(filtered)
-        vars.clear()
+        print(filtered)
+        print(type(filtered), [type(c) for c in filtered])
+        result = train_and_score(filtered)
+        result_var.set(result.head())
 
     ttk.Button(root, text="Submit", command=show_all).grid(
         row=5, column=0, columnspan=5, pady=10
@@ -145,8 +151,8 @@ def gui():
         
     root.mainloop()
 
-def model(selected):
-    num = [c for c in selected if pd.api.types.is_numeric_dtype(clean_data[c])]
+def model_data(selected):
+    num = [c for c in selected if pd.api.types.is_numeric_dtype(clean_df[c])]
     cat = [c for c in selected if c not in num]
     # Linear models: scale numbers + use one hot encoder on categories to convert into binary vectors with columns for categories
     linear_prep = ColumnTransformer([
@@ -163,7 +169,6 @@ def model(selected):
     # Lasso model is linear model for shrinking the less important features to 0
     # Ridge model is linear model for shrinking all the weights to 0 while keeping variables to spread the weights
     # Gradient boosting creates small decision trees that are used to fix errors and are summed up to create the final result    
-    #  
     ridge = Pipeline([("prep", linear_prep), ("model", Ridge(alpha=10))])
     lasso = Pipeline([("prep", linear_prep), ("model", Lasso(alpha=0.0005))])
     gbr = Pipeline([("prep", tree_prep), ("model", GradientBoostingRegressor(
@@ -175,20 +180,25 @@ def model(selected):
 
 def train_and_score(selected):
     X_sel = clean_df.loc[train_idx, selected]
-    ensemble = build_ensemble(selected)
+    model = model_data(selected)["Blend"]
     kf = KFold(5, shuffle=True, random_state=42)
-    rmse = -cross_val_score(ensemble, X_sel, y,
+    rmse = -cross_val_score(model, X_sel, y,
                             scoring="neg_root_mean_squared_error", cv=kf).mean()
-    ensemble.fit(X_sel, y)
-    return ensemble, rmse
+    model.fit(X_sel, y)
+    X_test = clean_df.loc[test_idx, selected]
+    test_prices = np.expm1(model.predict(X_test))
+
+    print(len(test_ids), len(test_prices), len(train_idx), len(test_idx))
+    results = pd.DataFrame({"Id": test_ids.values, "PredictedPrice": test_prices.round(0)})
+    results.to_csv("predicted_prices.csv", index=False)
+    return results
 
 def predict_price(model, selected, user_input: dict):
     row = pd.DataFrame([user_input])[selected]
     return float(np.expm1(model.predict(row))[0])
 
 def main():
-    (train, test) = clean_data()
-    #gui()
+    gui()
 
 if __name__ == "__main__":
     main()
