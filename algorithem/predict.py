@@ -10,6 +10,166 @@ training_data = pd.read_csv("data/train.csv")
 test_data = pd.read_csv("data/test.csv")
 factors = training_data.drop(columns = ["Id", "SalePrice", "Utilities"])
 
+# Make the columns into user friendly options
+def to_string(factor):
+    match factor: 
+        case "MSSubClass": 
+            return "Dwelling Type"
+        case "MSZoning":
+            return "Zoning Classification"
+        case "LotFrontage":
+            return "Lot Frontage"
+        case "LotArea":
+            return "Lot Area"
+        case "Street":
+            return "Street Type"
+        case "Alley":
+            return "Alley Type"
+        case "LotShape":
+            return "Lot Shape"
+        case "Utilities":
+            return "Utilities"
+        case "LotConfig":
+            return "Lot configuration"
+        case "LandSlope":
+            return "Land Slope"
+        case "Neighborhood":
+            return "Neighborhood"
+        case "Condition1":
+            return "Proximity to various conditions"
+        case "Condition2": 
+            return "Proximity to other various conditions"
+        case "BldgType":
+            return "House Type"
+        case "HouseStyle":
+            return "House Style"
+        case "OverallQual":
+            return "Overall Quality"
+        case "OverallCond":
+            return "Overall Condition"
+        case "YearBuilt":
+            return "Year Built"
+        case "YearRemodAdd":
+            return "Year Remodeled"
+        case "RoofStyle":
+            return "Roof Style"
+        case "RoofMatl":
+            return "Roof Material"
+        case "Exterior1st":
+            return "Exterior Covering Material"
+        case "Exterior2nd":
+            return "Other Exterior Covering Material"
+        case "MasVnrType":
+            return "Masonry Veneer Type"
+        case "MasVnrArea":
+            return "Masonry Veneer Area"
+        case "ExterQual":
+            return "Exterior Quality"
+        case "ExterCond":
+            return "Exterior Condition"
+        case "Foundation":
+            return "Foundation Type"
+        case "BsmtQual":
+            return "Basement Quality"
+        case "BsmtCond":
+            return "Basement Condition"
+        case "BsmtExposure":
+            return "Basement Exposure"
+        case "BsmtFinType1":
+            return "Rating of Basement Finished Area"
+        case "SaleCondition":
+            return "Sale Condition"
+        case "SaleType":
+            return "Sale Type"
+        case "YrSold":
+            return "Year Sold"
+        case "MoSold":
+            return "Month Sold"
+        case "MiscVal":
+            return "Value of Miscellaneous Feature"
+        case "MiscFeature":
+            return "Miscellaneous Feature"
+        case "Fence":
+            return "Fence Quality"
+        case "PoolQC":
+            return "Pool Quality"
+        case "PoolArea":
+            return "Pool Area"
+        case "ScreenPorch":
+            return "Screen Porch Area"
+        case "3SsnPorch":
+            return "Three Season Porch Area"
+        case "EnclosedPorch":
+            return "Enclosed Porch Area"
+        case "OpenPorchSF":
+            return "Open Porch Area"
+        case "WoodDeckSF":
+            return "Wood Deck Area"
+        case "PavedDrive":
+            return "Paved Driveway"
+        case "GarageCond":
+            return "Garage Condition"
+        case "GarageQual":
+            return "Garage Quality"
+        case "GarageArea":
+            return "Garage Area"
+        case "GarageCars":
+            return "Car Capacity of Garage"
+        case "GarageFinish":
+            return "Garage Finish"
+        case  "GarageYrBlt":
+            return "Year Garage Built"
+        case "GarageType":
+            return "Garage Location"
+        case "FireplaceQu":
+            return "Fireplace Quality"
+        case "Fireplaces":
+            return "Number of Fireplaces"
+        case "Functional":
+            return "Home Functionality "
+        case "TotRmsAbvGrd":
+            return "Total Rooms Above Grade"
+        case "KitchenQual":
+            return "Kitchen Quality"
+        case "Kitchen":
+            return "Number of Kitchens Above Grade"
+        case "Bedroom":
+            return "Number of Bedrooms Above Grade"
+        case "HalfBath":
+            return "Number of Half Bathrooms Above Grade"
+        case "FullBath":
+            return "Number of Full Bathrooms Above Grade"
+        case "BsmtHalfBath":
+            return "Number of Basement Half Bathrooms"
+        case "BsmtFullBath":
+            return "Number of Basement Full Bathrooms"
+        case "GrLivArea":
+            return "Above Grade Living Area"
+        case "LowQualFinSF":
+            return "Low Quality Finished Square Feet"
+        case "2ndFlrSF":
+            return "Second Floor Square Feet"
+        case "1stFlrSF":
+            return "First Floor Square Feet"
+        case "Electrical":
+            return "Electrical System"
+        case "CentralAir":
+            return "Central Air Conditioning"
+        case "HeatingQC":
+            return "Heating Quality and Condition"
+        case "Heating":
+            return "Type of Heating"
+        case "TotalBsmtSF":
+            return "Total Basement Area"
+        case "BsmtUnfSF":
+            return "Unfinished Basement Area"
+        case "BsmtFinSF2":
+            return "Finished Area of Second Basement Area"
+        case "BsmtFinType2":
+            return "Rating of SEcond Basement Area"
+        case "BsmtFinSF1":
+            return "Finished Area of First Basement Area"
+
 def clean_data():
     # These houses skewer the data and should be removed  
     train = training_data.drop(training_data[(training_data.GrLivArea > 4000) & (training_data.SalePrice < 300000)].index)
@@ -68,10 +228,10 @@ clean_df, y, train_idx, test_idx, test_ids = clean_data()
 def gui():
     import tkinter as tk
     from tkinter import scrolledtext, ttk
-    options = [""] + factors.columns.tolist()
+    options = [""] + list(map(to_string, factors.columns.tolist()))
     root = tk.Tk()
     root.title("House Price Predictor")
-    root.geometry("1000x1000")
+    root.geometry("2000x2000")
     var = tk.StringVar(value="")
     vars = []
     ttk.Label(root, text="House Price Predictor",font=("Arial", 14)).grid(row=0, column=0, columnspan=5)
@@ -86,7 +246,7 @@ def gui():
         textvariable=vars[i],
         values=options,
         state="readonly",
-        width=20,
+        width=40,
     ).grid(row=2, column=i, padx=10, pady=5, sticky="w")
     
     for i in range(5):
@@ -95,7 +255,7 @@ def gui():
         textvariable=vars[5+i],
         values=options,
         state="readonly",
-        width=20,
+        width=40,
     ).grid(row=3, column=i, padx=10, pady=5, sticky="w")
         
     for i in range(5):
@@ -104,7 +264,7 @@ def gui():
         textvariable=vars[10+i],
         values=options,
         state="readonly",
-        width=20,
+        width=40,
     ).grid(row=4, column=i, padx=10, pady=5, sticky="w")
         
     is_checked = tk.BooleanVar()
@@ -185,11 +345,6 @@ def train(selected):
     
     # Trains on the data 
     model.fit(X_sel, y)
-    X_test = clean_df.loc[test_idx, selected]
-    test_prices = np.expm1(model.predict(X_test))
-
-    results = pd.DataFrame({"Id": test_ids.values, "PredictedPrice": test_prices.round(0)})
-    results.to_csv("predicted_prices.csv", index=False)
     return model, rmse
 
 def predict(model, selected):
