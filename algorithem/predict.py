@@ -1,9 +1,7 @@
 import numpy as np
 import pandas as pd
-from scipy.stats import skew
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingRegressor, VotingRegressor
-from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Lasso, Ridge
 from sklearn.model_selection import KFold, cross_val_score
 from sklearn.pipeline import Pipeline
@@ -11,18 +9,6 @@ from sklearn.preprocessing import OneHotEncoder, RobustScaler
 training_data = pd.read_csv("data/train.csv")
 test_data = pd.read_csv("data/test.csv")
 factors = training_data.drop(columns = ["Id", "SalePrice", "Utilities"])
-
-SEED = 42
-
-MODELS = {
-    "lasso": Lasso(alpha=0.0005, max_iter=50000),
-    "ridge": Ridge(alpha=10),
-    "gbr": GradientBoostingRegressor(
-        n_estimators=2000, learning_rate=0.03, max_depth=4, max_features="sqrt",
-        min_samples_leaf=15, min_samples_split=10, subsample=0.8,
-        loss="huber", random_state=SEED),
-}
-WEIGHTS = {"lasso": 0.25, "ridge": 0.25, "gbr": 0.50}
 
 def clean_data():
     # These houses skewer the data and should be removed  
@@ -144,13 +130,15 @@ def gui():
 
     def show_all():
         if is_checked.get():
-            result = train_and_score(factors.columns.tolist())
+            model, rmse = train(factors.columns.tolist())
+            result = predict(model, factors.columns.tolist())
             result_var.set(result.head())
             return
         else:
             filtered = list(set([var.get() for var in vars if var.get() != ""]))
             if len(filtered) > 0:
-                result = train_and_score(filtered)
+                model, rmse = train(filtered)
+                result = predict(model, filtered)
                 result_var.set(result.head())
             else: 
                 result_var.set("Please select at least one variable")
@@ -188,23 +176,30 @@ def model_data(selected):
     blend = VotingRegressor([("ridge", ridge), ("lasso", lasso), ("gbr", gbr)])
     return {"Ridge": ridge, "Lasso": lasso, "Gradient Boosting": gbr, "Blend": blend}
 
-def train_and_score(selected):
+def train(selected):
     X_sel = clean_df.loc[train_idx, selected]
     model = model_data(selected)["Blend"]
     kf = KFold(5, shuffle=True, random_state=42)
     rmse = -cross_val_score(model, X_sel, y,
                             scoring="neg_root_mean_squared_error", cv=kf).mean()
+    
+    # Trains on the data 
     model.fit(X_sel, y)
     X_test = clean_df.loc[test_idx, selected]
     test_prices = np.expm1(model.predict(X_test))
 
     results = pd.DataFrame({"Id": test_ids.values, "PredictedPrice": test_prices.round(0)})
     results.to_csv("predicted_prices.csv", index=False)
+    return model, rmse
+
+def predict(model, selected):
+    X_test = clean_df.loc[test_idx, selected]
+    test_prices = np.expm1(model.predict(X_test))
+
+    results = pd.DataFrame({"Id": test_ids.values, "PredictedPrice": test_prices.round(0)})
+    results.to_csv("predicted_prices.csv", index=False) 
     return results
 
-def predict_price(model, selected, user_input: dict):
-    row = pd.DataFrame([user_input])[selected]
-    return float(np.expm1(model.predict(row))[0])
 
 def main():
     gui()
