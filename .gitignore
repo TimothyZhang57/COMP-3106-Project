@@ -1,3 +1,5 @@
 CLAUDE.md
 house-prices-advanced-regression-techniques/
 data/
+__pycache__/
+*.pyc
