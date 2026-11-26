@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from algorithem.predict import factors, predict, train
+from algorithem.validation import evaluate_holdout
 
 # The proposal lets the user pick up to this many factors
 MAX_FACTORS = 15
@@ -28,7 +29,7 @@ def get_display_name(factor):
         case "LotShape":
             return "Lot Shape"
         case "LandContour":
-            return "Land Flatness"
+            return "Property Flatness"
         case "Utilities":
             return "Utilities"
         case "LotConfig":
@@ -38,9 +39,9 @@ def get_display_name(factor):
         case "Neighborhood":
             return "Neighborhood"
         case "Condition1":
-            return "Proximity to various conditions"
+            return "Proximity to Conditions"
         case "Condition2":
-            return "Proximity to other various conditions"
+            return "Proximity to Other Conditions"
         case "BldgType":
             return "House Type"
         case "HouseStyle":
@@ -186,27 +187,33 @@ class HousePriceApp:
         self.visible_names = list(self.all_names)
         self.selected_names = []
         self.outcomes = queue.Queue()
+        # (factor count, holdout scores) of the latest run, so the next run can show how the error changed
+        self.last_run = None
+        # Cheap to compute: it always predicts the median price
+        self.baseline_scores = evaluate_holdout(self.columns, "Baseline")
 
         self.search_text = tk.StringVar()
         self.use_all = tk.BooleanVar(value=False)
         self.count_text = tk.StringVar()
         self.status_text = tk.StringVar(value=f"Pick up to {MAX_FACTORS} factors, then press Train and Predict.")
+        self.metrics_text = tk.StringVar(value=self.format_metrics())
 
         self.build_window()
         self.build_header()
         self.build_picker()
         self.build_actions()
+        self.build_metrics()
         self.build_results()
         self.refresh_factor_list()
         self.update_selected_panel()
 
     def build_window(self):
         self.root.title("House Price Predictor")
-        self.root.geometry("1000x760")
+        self.root.geometry("1000x820")
         self.root.minsize(800, 600)
         self.root.columnconfigure(0, weight=1)
         self.root.rowconfigure(1, weight=1)
-        self.root.rowconfigure(3, weight=1)
+        self.root.rowconfigure(4, weight=1)
 
     def build_header(self):
         header = ttk.Frame(self.root, padding=(16, 12, 16, 0))
@@ -293,9 +300,17 @@ class HousePriceApp:
         # Only shown while a model is training
         self.progress = ttk.Progressbar(actions, mode="indeterminate", length=140)
 
+    def build_metrics(self):
+        metrics = ttk.LabelFrame(
+            self.root, text="Error on the 20% of training houses held out from training (goal: log RMSE < 0.15)",
+            padding=8,
+        )
+        metrics.grid(row=3, column=0, sticky="ew", padx=16, pady=(4, 0))
+        ttk.Label(metrics, textvariable=self.metrics_text, font="TkFixedFont", justify="left").pack(anchor="w")
+
     def build_results(self):
         results = ttk.LabelFrame(self.root, text="Predicted prices for the Kaggle test houses", padding=8)
-        results.grid(row=3, column=0, sticky="nsew", padx=16, pady=(4, 16))
+        results.grid(row=4, column=0, sticky="nsew", padx=16, pady=(4, 16))
         results.columnconfigure(0, weight=1)
         results.rowconfigure(0, weight=1)
 
@@ -405,9 +420,11 @@ class HousePriceApp:
         # Runs in a background thread so the window stays responsive, so it must not touch any widget
         start = time.perf_counter()
         try:
-            model, _ = train(selected)
+            # Score on the held-out houses first, then refit on every training house for the Kaggle predictions
+            scores = evaluate_holdout(selected)
+            model = train(selected)
             result = predict(model, selected)
-            self.outcomes.put(("done", result, len(selected), time.perf_counter() - start))
+            self.outcomes.put(("done", (result, scores), len(selected), time.perf_counter() - start))
         except Exception as error:
             self.outcomes.put(("error", error, len(selected), time.perf_counter() - start))
 
@@ -423,13 +440,35 @@ class HousePriceApp:
         if outcome == "error":
             self.status_text.set(f"Training failed: {payload}")
             return
-        self.show_results(payload)
+        result, scores = payload
+        self.show_results(result)
+        self.show_scores(count, scores)
         self.status_text.set(f"Done: trained on {count} factors in {seconds:.1f}s.")
 
     def show_results(self, result):
         self.result_table.delete(*self.result_table.get_children())
         for house_id, price in zip(result["Id"], result["PredictedPrice"]):
             self.result_table.insert("", tk.END, values=(house_id, f"${price:,.0f}"))
+
+    def show_scores(self, count, scores):
+        previous = self.last_run
+        self.last_run = (count, scores)
+        self.metrics_text.set(self.format_metrics(self.last_run, previous))
+
+    def format_metrics(self, current=None, previous=None):
+        # current and previous are (factor count, holdout scores) pairs
+        rows = []
+        if current is not None:
+            rows.append((f"This run ({current[0]} factors)", current[1]))
+        if previous is not None:
+            rows.append((f"Previous run ({previous[0]} factors)", previous[1]))
+        rows.append(("Baseline (median price)", self.baseline_scores))
+        lines = [f"{'':<27}{'log RMSE':>10}{'average error':>16}"]
+        for label, scores in rows:
+            lines.append(f"{label:<27}{scores['log_rmse']:>10.4f}{'$' + format(scores['mae'], ',.0f'):>16}")
+        if current is None:
+            lines.append("Press Train and Predict to see the error for your factors.")
+        return "\n".join(lines)
 
 
 def launch_gui():
