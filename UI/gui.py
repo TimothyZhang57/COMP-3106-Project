@@ -473,5 +473,88 @@ class HousePriceApp:
 
 def launch_gui():
     root = tk.Tk()
+<<<<<<< HEAD
     HousePriceApp(root)
     root.mainloop()
+=======
+    root.title("House Price Predictor")
+    root.geometry("2000x2000")
+    var = tk.StringVar(value="")
+    vars = []
+    ttk.Label(root, text="House Price Predictor",font=("Arial", 14)).grid(row=0, column=0, columnspan=5)
+    ttk.Label(root, text="Use the dropdown boxes to select up to 15 factors you want to use in your prediction",font=("Arial", 14)).grid(row=1, column=0, columnspan=5, pady=(0, 10))
+    for i in range(15):
+        var = tk.StringVar(value="")
+        vars.append(var)
+
+    for i in range(5):
+        combo = ttk.Combobox(
+        root,
+        textvariable=vars[i],
+        values=options,
+        state="readonly",
+        width=40,
+    ).grid(row=2, column=i, padx=10, pady=5, sticky="w")
+
+    for i in range(5):
+        combo = ttk.Combobox(
+        root,
+        textvariable=vars[5+i],
+        values=options,
+        state="readonly",
+        width=40,
+    ).grid(row=3, column=i, padx=10, pady=5, sticky="w")
+
+    for i in range(5):
+        combo = ttk.Combobox(
+        root,
+        textvariable=vars[10+i],
+        values=options,
+        state="readonly",
+        width=40,
+    ).grid(row=4, column=i, padx=10, pady=5, sticky="w")
+
+    is_checked = tk.BooleanVar()
+
+    ttk.Checkbutton(
+        root,
+        text="Select all factors",
+        variable=is_checked,
+    ).grid(row=5, column=i, padx=10, pady=5, sticky="w")
+
+    ttk.Label(root, text = "Predicted Prices:",font=("Arial", 14)).grid(row=6, column=0, columnspan=5, pady=(0, 10))
+    result_var = tk.StringVar(value = "")
+    result_label = ttk.Label(
+        root,
+        textvariable=result_var,
+        font=("Arial", 14),
+        relief="solid",
+        padding=50,
+        width=50,
+        anchor="center",
+    )
+    result_label.grid(row=7, column=0, columnspan=5)
+
+    def show_all():
+        if is_checked.get():
+            model, rmse = train(factors.columns.tolist())
+            result = predict(model, factors.columns.tolist())
+            result_var.set(result.head())
+            return
+        else:
+            filtered = list(set([var.get() for var in vars if var.get() != ""]))
+            indexes = [allFactorsToString.index(item) for item in filtered]
+            filteredFactors = [allFactors[i] for i in indexes]
+            if len(filtered) > 0:
+                model, rmse = train(filteredFactors)
+                result = predict(model, filteredFactors)
+                result_var.set(result.head())
+            else:
+                result_var.set("Please select at least one variable")
+
+    ttk.Button(root, text="Submit", command=show_all).grid(
+        row=5, column=0, columnspan=5, pady=10
+    )
+
+    root.mainloop()
+>>>>>>> 2a2b61f (Rename variable)
