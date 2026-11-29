@@ -508,10 +508,10 @@ def launch_gui():
         else:
             filtered = list(set([var.get() for var in vars if var.get() != ""]))
             indexes = [allFactorsToString.index(item) for item in filtered]
-            filteredOriginal = [allFactors[i] for i in indexes]
+            filteredFactors = [allFactors[i] for i in indexes]
             if len(filtered) > 0:
-                model, rmse = train(filteredOriginal)
-                result = predict(model, filteredOriginal)
+                model, rmse = train(filteredFactors)
+                result = predict(model, filteredFactors)
                 result_var.set(result.head())
             else:
                 result_var.set("Please select at least one variable")
