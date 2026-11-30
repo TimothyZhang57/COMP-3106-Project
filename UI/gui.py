@@ -28,7 +28,11 @@ def get_display_name(factor):
         case "LotShape":
             return "Lot Shape"
         case "LandContour":
+<<<<<<< HEAD
             return "Land Flatness"
+=======
+            return "Property Flatness"
+>>>>>>> 603fae5 (Update output)
         case "Utilities":
             return "Utilities"
         case "LotConfig":
@@ -38,9 +42,9 @@ def get_display_name(factor):
         case "Neighborhood":
             return "Neighborhood"
         case "Condition1":
-            return "Proximity to various conditions"
+            return "Proximity to Conditions"
         case "Condition2":
-            return "Proximity to other various conditions"
+            return "Proximity to Other Conditions"
         case "BldgType":
             return "House Type"
         case "HouseStyle":
@@ -486,24 +490,28 @@ def launch_gui():
         variable=is_checked,
     ).grid(row=5, column=i, padx=10, pady=5, sticky="w")
 
-    ttk.Label(root, text = "Predicted Prices:",font=("Arial", 14)).grid(row=6, column=0, columnspan=5, pady=(0, 10))
-    result_var = tk.StringVar(value = "")
-    result_label = ttk.Label(
-        root,
-        textvariable=result_var,
-        font=("Arial", 14),
-        relief="solid",
-        padding=50,
-        width=50,
-        anchor="center",
-    )
-    result_label.grid(row=7, column=0, columnspan=5)
+    frame = ttk.Frame(root)
+    frame.grid(row=6, column=0, columnspan=5, padx=10, pady=10)
+
+    text = tk.Text(frame, height=15, width=100, wrap="none", font=("Courier New", 10))
+    yscroll = ttk.Scrollbar(frame, orient="vertical", command=text.yview)
+    xscroll = ttk.Scrollbar(frame, orient="horizontal", command=text.xview)
+    text.configure(yscrollcommand=yscroll.set, xscrollcommand=xscroll.set)
+
+    text.grid(row=0, column=0)
+    yscroll.grid(row=0, column=1, sticky="ns")
+    xscroll.grid(row=1, column=0, sticky="ew")
+
+    ##text.insert("end", df.to_string())
+    ##text.configure(state="disabled")
 
     def show_all():
         if is_checked.get():
             model, rmse = train(factors.columns.tolist())
+            print(rmse)
             result = predict(model, factors.columns.tolist())
-            result_var.set(result.head())
+            text.delete("1.0", "end")
+            text.insert("end", result.to_string())
             return
         else:
             filtered = list(set([var.get() for var in vars if var.get() != ""]))
@@ -511,10 +519,13 @@ def launch_gui():
             filteredFactors = [allFactors[i] for i in indexes]
             if len(filtered) > 0:
                 model, rmse = train(filteredFactors)
+                print(rmse)
                 result = predict(model, filteredFactors)
-                result_var.set(result.head())
+                text.delete("1.0", "end")
+                text.insert("end", result.to_string())
             else:
-                result_var.set("Please select at least one variable")
+                text.delete("1.0", "end")
+                text.insert("end", "Please select at least one variable")
 
     ttk.Button(root, text="Submit", command=show_all).grid(
         row=5, column=0, columnspan=5, pady=10
