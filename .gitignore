@@ -3,3 +3,4 @@ house-prices-advanced-regression-techniques/
 data/
 __pycache__/
 *.pyc
+predicted_prices.csv
