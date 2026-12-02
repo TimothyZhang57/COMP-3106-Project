@@ -29,11 +29,7 @@ def get_display_name(factor):
         case "LotShape":
             return "Lot Shape"
         case "LandContour":
-<<<<<<< HEAD
-            return "Land Flatness"
-=======
             return "Property Flatness"
->>>>>>> 603fae5 (Update output)
         case "Utilities":
             return "Utilities"
         case "LotConfig":
@@ -424,13 +420,9 @@ class HousePriceApp:
         # Runs in a background thread so the window stays responsive, so it must not touch any widget
         start = time.perf_counter()
         try:
-<<<<<<< HEAD
-            model, _ = train(selected)
-=======
             # Score on the held-out houses first, then refit on every training house for the Kaggle predictions
             scores = evaluate_holdout(selected)
             model = train(selected)
->>>>>>> d5f5399 (update validation method)
             result = predict(model, selected)
             self.outcomes.put(("done", (result, scores), len(selected), time.perf_counter() - start))
         except Exception as error:
@@ -480,99 +472,6 @@ class HousePriceApp:
 
 
 def launch_gui():
-<<<<<<< HEAD
     root = tk.Tk()
     HousePriceApp(root)
-=======
-    allFactors = factors.columns.tolist()
-    allFactorsToString = list(map(get_display_name, factors.columns.tolist()))
-    options = [""] + allFactorsToString
-    root = tk.Tk()
-    root.title("House Price Predictor")
-    root.geometry("2000x2000")
-    var = tk.StringVar(value="")
-    vars = []
-    ttk.Label(root, text="House Price Predictor",font=("Arial", 14)).grid(row=0, column=0, columnspan=5)
-    ttk.Label(root, text="Use the dropdown boxes to select up to 15 factors you want to use in your prediction",font=("Arial", 14)).grid(row=1, column=0, columnspan=5, pady=(0, 10))
-    for i in range(15):
-        var = tk.StringVar(value="")
-        vars.append(var)
-
-    for i in range(5):
-        combo = ttk.Combobox(
-        root,
-        textvariable=vars[i],
-        values=options,
-        state="readonly",
-        width=40,
-    ).grid(row=2, column=i, padx=10, pady=5, sticky="w")
-
-    for i in range(5):
-        combo = ttk.Combobox(
-        root,
-        textvariable=vars[5+i],
-        values=options,
-        state="readonly",
-        width=40,
-    ).grid(row=3, column=i, padx=10, pady=5, sticky="w")
-
-    for i in range(5):
-        combo = ttk.Combobox(
-        root,
-        textvariable=vars[10+i],
-        values=options,
-        state="readonly",
-        width=40,
-    ).grid(row=4, column=i, padx=10, pady=5, sticky="w")
-
-    is_checked = tk.BooleanVar()
-
-    ttk.Checkbutton(
-        root,
-        text="Select all factors",
-        variable=is_checked,
-    ).grid(row=5, column=i, padx=10, pady=5, sticky="w")
-
-    frame = ttk.Frame(root)
-    frame.grid(row=6, column=0, columnspan=5, padx=10, pady=10)
-
-    text = tk.Text(frame, height=15, width=100, wrap="none", font=("Courier New", 10))
-    yscroll = ttk.Scrollbar(frame, orient="vertical", command=text.yview)
-    xscroll = ttk.Scrollbar(frame, orient="horizontal", command=text.xview)
-    text.configure(yscrollcommand=yscroll.set, xscrollcommand=xscroll.set)
-
-    text.grid(row=0, column=0)
-    yscroll.grid(row=0, column=1, sticky="ns")
-    xscroll.grid(row=1, column=0, sticky="ew")
-
-    ##text.insert("end", df.to_string())
-    ##text.configure(state="disabled")
-
-    def show_all():
-        if is_checked.get():
-            model, rmse = train(factors.columns.tolist())
-            print(rmse)
-            result = predict(model, factors.columns.tolist())
-            text.delete("1.0", "end")
-            text.insert("end", result.to_string())
-            return
-        else:
-            filtered = list(set([var.get() for var in vars if var.get() != ""]))
-            indexes = [allFactorsToString.index(item) for item in filtered]
-            filteredFactors = [allFactors[i] for i in indexes]
-            if len(filtered) > 0:
-                model, rmse = train(filteredFactors)
-                print(rmse)
-                result = predict(model, filteredFactors)
-                text.delete("1.0", "end")
-                text.insert("end", result.to_string())
-            else:
-                text.delete("1.0", "end")
-                text.insert("end", "Please select at least one variable")
-
-    ttk.Button(root, text="Submit", command=show_all).grid(
-        row=5, column=0, columnspan=5, pady=10
-    )
-
->>>>>>> 2d4b808 (Fixed bug with filter)
     root.mainloop()
